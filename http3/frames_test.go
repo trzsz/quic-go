@@ -285,9 +285,9 @@ func TestParserSettingsFrameDuplicateSettings(t *testing.T) {
 			data := quicvarint.Append(nil, 4) // type byte
 			data = quicvarint.Append(data, uint64(len(settings)))
 			data = append(data, settings...)
-			fp := frameParser{r: bytes.NewReader(data)}
+			fp := frameParser{r: bytes.NewReader(data), closeConn: func(quic.ApplicationErrorCode, string) error { return nil }}
 			_, err := fp.ParseNext(nil)
-			require.EqualError(t, err, fmt.Sprintf("duplicate setting: %d", tc.num))
+			require.EqualError(t, err, fmt.Sprintf("http3: SETTINGS error: duplicate setting: %d", tc.num))
 		})
 	}
 }
@@ -370,9 +370,23 @@ func TestParserSettingsFrameDatagramInvalidValue(t *testing.T) {
 	data := quicvarint.Append(nil, 4) // type byte
 	data = quicvarint.Append(data, uint64(len(settings)))
 	data = append(data, settings...)
-	fp := frameParser{r: bytes.NewReader(data)}
+	fp := frameParser{r: bytes.NewReader(data), closeConn: func(quic.ApplicationErrorCode, string) error { return nil }}
 	_, err := fp.ParseNext(nil)
-	require.EqualError(t, err, "invalid value for SETTINGS_H3_DATAGRAM: 1337")
+	require.EqualError(t, err, "http3: SETTINGS error: invalid value for SETTINGS_H3_DATAGRAM: 1337")
+}
+
+func TestParserSettingsFrameReservedSetting(t *testing.T) {
+	var closeCode quic.ApplicationErrorCode
+	fp := frameParser{
+		r: bytes.NewReader((&settingsFrame{Other: map[uint64]uint64{2: 0}}).Append(nil)),
+		closeConn: func(code quic.ApplicationErrorCode, _ string) error {
+			closeCode = code
+			return nil
+		},
+	}
+	_, err := fp.ParseNext(nil)
+	require.EqualError(t, err, "http3: SETTINGS error: reserved setting: 0x2")
+	require.Equal(t, quic.ApplicationErrorCode(ErrCodeSettingsError), closeCode)
 }
 
 func TestParserSettingsFrameExtendedConnect(t *testing.T) {
@@ -417,9 +431,9 @@ func TestParserSettingsFrameExtendedConnectInvalidValue(t *testing.T) {
 	data := quicvarint.Append(nil, 4) // type byte
 	data = quicvarint.Append(data, uint64(len(settings)))
 	data = append(data, settings...)
-	fp := frameParser{r: bytes.NewReader(data)}
+	fp := frameParser{r: bytes.NewReader(data), closeConn: func(quic.ApplicationErrorCode, string) error { return nil }}
 	_, err := fp.ParseNext(nil)
-	require.EqualError(t, err, "invalid value for SETTINGS_ENABLE_CONNECT_PROTOCOL: 1337")
+	require.EqualError(t, err, "http3: SETTINGS error: invalid value for SETTINGS_ENABLE_CONNECT_PROTOCOL: 1337")
 }
 
 func TestParserGoAwayFrame(t *testing.T) {

@@ -38,5 +38,5 @@ type SentPacketHandler interface {
 	// ResetPTO clears PTO backoff state and schedules PTO handling to run immediately.
 	ResetPTO(now monotime.Time)
 
-	MigratedPath(now monotime.Time, initialMaxPacketSize protocol.ByteCount)
+	MigratedPath(now monotime.Time, initialMaxPacketSize protocol.ByteCount, enableECN bool)
 }
