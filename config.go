@@ -8,6 +8,18 @@ import (
 	"github.com/trzsz/quic-go/quicvarint"
 )
 
+const (
+	// MinInitialPacketSize is the minimum size of an Initial packet.
+	MinInitialPacketSize = protocol.MinInitialPacketSize
+
+	// DefaultInitialPacketSize is the default initial packet size used when
+	// Config.InitialPacketSize is 0.
+	DefaultInitialPacketSize = protocol.InitialPacketSize
+
+	// MaxPacketBufferSize is the maximum size of a QUIC packet.
+	MaxPacketBufferSize = protocol.MaxPacketBufferSize
+)
+
 // Clone clones a Config.
 func (c *Config) Clone() *Config {
 	copy := *c
